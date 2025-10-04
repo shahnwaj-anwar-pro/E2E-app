@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#128C7E">
+    <title>SecureChat - E2E Encrypted Messaging</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #0a0a0a;
+            color: #e9edef;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #111b21;
+        }
+
+        .header {
+            background: #202c33;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            color: #e9edef;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lock-icon {
+            color: #25d366;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #8696a0;
+            margin-top: 2px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #8696a0;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #8696a0;
+        }
+
+        .status-dot.connected {
+            background: #25d366;
+        }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #0b141a;
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,.02) 10px, rgba(255,255,255,.02) 20px);
+        }
+
+        .message {
+            margin-bottom: 10px;
+            display: flex;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.sent {
+            justify-content: flex-end;
+        }
+
+        .message.received {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 65%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message.sent .message-bubble {
+            background: #005c4b;
+            border-radius: 8px 8px 0 8px;
+        }
+
+        .message.received .message-bubble {
+            background: #202c33;
+            border-radius: 8px 8px 8px 0;
+        }
+
+        .message-content {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #8696a0;
+            text-align: right;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+
+        .encrypted-badge {
+            font-size: 10px;
+            color: #25d366;
+            margin-left: 4px;
+        }
+
+        .input-area {
+            background: #202c33;
+            padding: 10px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+            background: #2a3942;
+            border-radius: 8px;
+            padding: 8px 12px;
+            align-items: center;
+        }
+
+        #messageInput {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: #e9edef;
+            font-size: 15px;
+            outline: none;
+        }
+
+        #messageInput::placeholder {
+            color: #8696a0;
+        }
+
+        .btn {
+            background: #25d366;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #20ba5a;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-secondary {
+            background: #2a3942;
+            padding: 8px 12px;
+        }
+
+        .btn-secondary:hover {
+            background: #374952;
+        }
+
+        .setup-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+            background: #0b141a;
+        }
+
+        .setup-screen h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #25d366;
+        }
+
+        .setup-screen p {
+            color: #8696a0;
+            margin-bottom: 30px;
+            max-width: 500px;
+        }
+
+        .key-display {
+            background: #202c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            max-width: 600px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 12px;
+            color: #25d366;
+        }
+
+        .input-group {
+            margin: 20px 0;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #2a3942;
+            background: #202c33;
+            color: #e9edef;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #25d366;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .system-message {
+            text-align: center;
+            color: #8696a0;
+            font-size: 12px;
+            padding: 10px;
+            margin: 10px 0;
+            background: rgba(32, 44, 51, 0.5);
+            border-radius: 8px;
+        }
+
+        .emoji-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="setupScreen" class="setup-screen">
+        <h2>🔐 SecureChat</h2>
+        <p>End-to-end encrypted messaging. Your messages are secured with military-grade encryption.</p>
+        
+        <div class="input-group">
+            <input type="text" id="usernameInput" placeholder="Enter your username" />
+        </div>
+        
+        <button class="btn" onclick="generateKeys()">Generate Encryption Keys</button>
+        
+        <div id="keyDisplay" class="hidden">
+            <p style="color: #8696a0; margin-top: 20px;">Your Public Key (share this with others):</p>
+            <div class="key-display" id="publicKeyDisplay"></div>
+            
+            <p style="color: #8696a0; margin-top: 20px;">Peer's Public Key:</p>
+            <div class="input-group">
+                <input type="text" id="peerKeyInput" placeholder="Paste peer's public key here" />
+            </div>
+            
+            <button class="btn" onclick="startChat()">Start Secure Chat</button>
+        </div>
+    </div>
+
+    <div id="chatScreen" class="container hidden">
+        <div class="header">
+            <div>
+                <h1><span class="lock-icon">🔒</span> SecureChat</h1>
+                <div class="status">End-to-end encrypted</div>
+            </div>
+            <div class="connection-status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Local Only</span>
+            </div>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="system-message">
+                🔐 Messages are end-to-end encrypted. Only you and your peer can read them.
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <button class="emoji-btn">😊</button>
+                <input type="text" id="messageInput" placeholder="Type a message" />
+            </div>
+            <button class="btn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let keyPair = null;
+        let peerPublicKey = null;
+        let username = '';
+        let messages = [];
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                console.log('Service Worker registered');
+            }).catch(err => {
+                console.log('Service Worker registration failed:', err);
+            });
+        }
+
+        // Generate RSA key pair for E2E encryption
+        async function generateKeys() {
+            username = document.getElementById('usernameInput').value.trim();
+            if (!username) {
+                alert('Please enter a username');
+                return;
+            }
+
+            keyPair = await window.crypto.subtle.generateKey(
+                {
+                    name: "RSA-OAEP",
+                    modulusLength: 2048,
+                    publicExponent: new Uint8Array([1, 0, 1]),
+                    hash: "SHA-256",
+                },
+                true,
+                ["encrypt", "decrypt"]
+            );
+
+            const publicKey = await window.crypto.subtle.exportKey('spki', keyPair.publicKey);
+            const publicKeyBase64 = btoa(String.fromCharCode(...new Uint8Array(publicKey)));
+            
+            document.getElementById('publicKeyDisplay').textContent = publicKeyBase64;
+            document.getElementById('keyDisplay').classList.remove('hidden');
+        }
+
+        async function startChat() {
+            const peerKeyBase64 = document.getElementById('peerKeyInput').value.trim();
+            if (!peerKeyBase64) {
+                alert('Please enter peer\'s public key');
+                return;
+            }
+
+            try {
+                const peerKeyData = Uint8Array.from(atob(peerKeyBase64), c => c.charCodeAt(0));
+                peerPublicKey = await window.crypto.subtle.importKey(
+                    'spki',
+                    peerKeyData,
+                    {
+                        name: "RSA-OAEP",
+                        hash: "SHA-256"
+                    },
+                    true,
+                    ["encrypt"]
+                );
+
+                document.getElementById('setupScreen').classList.add('hidden');
+                document.getElementById('chatScreen').classList.remove('hidden');
+                loadMessages();
+            } catch (e) {
+                alert('Invalid public key. Please check and try again.');
+            }
+        }
+
+        async function encryptMessage(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(text);
+            const encrypted = await window.crypto.subtle.encrypt(
+                { name: "RSA-OAEP" },
+                peerPublicKey,
+                data
+            );
+            return btoa(String.fromCharCode(...new Uint8Array(encrypted)));
+        }
+
+        async function decryptMessage(encryptedBase64) {
+            try {
+                const encrypted = Uint8Array.from(atob(encryptedBase64), c => c.charCodeAt(0));
+                const decrypted = await window.crypto.subtle.decrypt(
+                    { name: "RSA-OAEP" },
+                    keyPair.privateKey,
+                    encrypted
+                );
+                const decoder = new TextDecoder();
+                return decoder.decode(decrypted);
+            } catch (e) {
+                return '[Decryption failed]';
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            const encrypted = await encryptMessage(text);
+            const message = {
+                id: Date.now(),
+                text: text,
+                encrypted: encrypted,
+                sender: username,
+                timestamp: new Date().toISOString(),
+                type: 'sent'
+            };
+
+            messages.push(message);
+            saveMessages();
+            displayMessage(message);
+            input.value = '';
+        }
+
+        function displayMessage(msg) {
+            const chatArea = document.getElementById('chatArea');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${msg.type}`;
+            
+            const time = new Date(msg.timestamp).toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+
+            msgDiv.innerHTML = `
+                <div class="message-bubble">
+                    <div class="message-content">${escapeHtml(msg.text)}</div>
+                    <div class="message-time">
+                        ${time}
+                        <span class="encrypted-badge">🔒</span>
+                    </div>
+                </div>
+            `;
+            
+            chatArea.appendChild(msgDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function saveMessages() {
+            const data = {
+                messages: messages,
+                username: username,
+                publicKey: null,
+                peerKey: null
+            };
+            // Store in memory only - no browser storage per requirements
+        }
+
+        function loadMessages() {
+            messages.forEach(msg => displayMessage(msg));
+        }
+
+        // Enter key to send
+        document.addEventListener('DOMContentLoaded', () => {
+            const input = document.getElementById('messageInput');
+            if (input) {
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        sendMessage();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
